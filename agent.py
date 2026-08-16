@@ -1,4 +1,6 @@
 from langchain.agents import create_agent
+from langchain.agents.middleware import wrap_tool_call
+from langchain_core.messages import ToolMessage
 from langchain_ollama import ChatOllama
 from tools import ALL_TOOLS
 
@@ -9,8 +11,26 @@ SYSTEM = (
     "id, call list_runs first. Keep answers short and factual."
 )
 
+
+@wrap_tool_call
+def handle_tool_errors(request, handler):
+    """Return tool failures to the model instead of crashing the agent."""
+    try:
+        return handler(request)
+    except Exception as e:
+        return ToolMessage(
+            content=f"Tool failed: {e}",
+            tool_call_id=request.tool_call["id"],
+        )
+
+
 llm = ChatOllama(model="qwen3:8b", reasoning=False)
-agent = create_agent(model=llm, tools=ALL_TOOLS, system_prompt=SYSTEM)
+agent = create_agent(
+    model=llm,
+    tools=ALL_TOOLS,
+    system_prompt=SYSTEM,
+    middleware=[handle_tool_errors],
+)
 
 while True:
     question = input("\n> ")

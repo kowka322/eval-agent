@@ -53,4 +53,4 @@ python agent.py
 This is a prototype, not a production agent. No persistent memory, no
 recovery from tool failures, no evals on the agent itself.
 
-The system prompt instructs the model never to invent run ids or metrics. Without it the model will happily fabricate numbers for a run that does not exist. Tool access does not by itself make an agent truthful.
+The agent recovers from tool failures rather than crashing. Asking about a run that does not exist returns the error to the model, which then calls list_runs and reports that the run is missing instead of inventing numbers. I expected the system prompt instruction against fabricating data to be what prevented this, but removing it changed nothing. What mattered was the error message being specific enough to act on.
